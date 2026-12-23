@@ -15,7 +15,36 @@ A Jenkins pipeline that analyzes a static website with SonarQube, using a scanne
 - A SonarQube server configured in Jenkins under the name `sonar`
 - Jenkins credentials: `git` (repository access) and `sonar` (SonarQube token, stored as secret text)
 
-Before running it, set your own SonarQube address in `SONAR_HOST_URL` (`Jenkinsfile`) and `sonar.host.url` (`sonar-project.properties`).
+Set your SonarQube address in Jenkins, under **Manage Jenkins > System > SonarQube servers**. The pipeline reads it from there.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Clean workspace] --> B[Clone from GitHub]
+    B --> C[Build scanner image]
+    C --> D[Scan the code<br/>shared read-only]
+    D --> E[SonarQube report]
+```
+
+## Run a scan without Jenkins
+
+```bash
+docker build -t sonarcli ./sonar
+docker run --rm -e SONAR_HOST_URL -e SONAR_TOKEN \
+  -v "$PWD:/app:ro" sonarcli \
+  sonar-scanner -Dsonar.working.directory=/tmp/scannerwork
+```
+
+Set `SONAR_HOST_URL` and `SONAR_TOKEN` in your shell first.
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `0 files indexed` but the build is green | The container cannot see the code. Check the `-v` option that shares the workspace. |
+| `Not authorized` | The `sonar` token in Jenkins is wrong or expired. Create a new one in SonarQube. |
+| The scanner cannot reach the server | `localhost` inside a container means the container itself. Use the server's network address. |
 
 ## Structure
 

@@ -1,10 +1,6 @@
 pipeline {
     agent any
 
-    environment {
-        SONAR_HOST_URL = 'http://34.207.188.153:9000'
-    }
-
     stages {
         stage('Clean Workspace') {
             steps {
@@ -35,19 +31,18 @@ pipeline {
         stage('Sonar Scan') {
             steps {
                 script {
-                    // Run SonarQube scan using the configured environment
+                    // The server address comes from the Jenkins SonarQube settings ("sonar").
+                    // Single quotes: the shell reads the token, so Jenkins never prints it.
                     withSonarQubeEnv('sonar') {
                         withCredentials([string(credentialsId: 'sonar', variable: 'SONAR_TOKEN')]) {
-                            sh """
+                            sh '''
                                 docker run --rm \
-                                    -e SONAR_HOST_URL=${SONAR_HOST_URL} \
-                                    -e SONAR_TOKEN=${SONAR_TOKEN} \
-                                    tgitech/sonarcli:${BUILD_NUMBER} \
-                                    sonar-scanner -Dsonar.login=${SONAR_TOKEN} \
-                                    -Dsonar.projectKey=Project-Pretty \
-                                    -Dsonar.projectName="Project-Pretty" \
-                                    -Dsonar.projectVersion="1.0"
-                            """
+                                    -e SONAR_HOST_URL \
+                                    -e SONAR_TOKEN \
+                                    -v "$WORKSPACE:/app:ro" \
+                                    tgitech/sonarcli:$BUILD_NUMBER \
+                                    sonar-scanner -Dsonar.working.directory=/tmp/scannerwork
+                            '''
                         }
                     }
                 }
